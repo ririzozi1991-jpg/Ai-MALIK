@@ -1,0 +1,345 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'ririzozi1991@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Validation helpers
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() <= 256 &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 128)) &&
+             data.credits is int && data.credits >= 0 &&
+             data.plan is string && (data.plan in ['FREE', 'PLUS', 'PRO', 'ULTRA']) &&
+             (!('role' in data) || (data.role is string && (data.role in ['user', 'owner']))) &&
+             (!('preferredLanguage' in data) || (data.preferredLanguage is string && (data.preferredLanguage in ['ar', 'en']))) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidConversation(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             (!('folder' in data) || (data.folder is string && data.folder.size() <= 100)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidChatMessage(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.role is string && (data.role in ['user', 'model', 'system']) &&
+             data.content is string && data.content.size() <= 500000 &&
+             (!('attachmentType' in data) || (data.attachmentType is string && data.attachmentType.size() <= 50)) &&
+             (!('attachmentUrl' in data) || (data.attachmentUrl is string && data.attachmentUrl.size() <= 2048));
+    }
+
+    function isValidWorkspaceProject(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 5000)) &&
+             data.category is string && (data.category in ['GENERAL', 'GAME', 'ROBLOX', 'DESIGN', 'MUSIC', 'VIDEO']) &&
+             (!('filesCount' in data) || (data.filesCount is int && data.filesCount >= 0)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidCreditTransaction(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.amount is int &&
+             data.operation is string && data.operation.size() <= 100 &&
+             data.status is string && (data.status in ['SUCCESS', 'REFUNDED']);
+    }
+
+    function isValidPlatformConfig(data) {
+      return data.imageCost is int && data.imageCost >= 0 &&
+             data.videoCost is int && data.videoCost >= 0 &&
+             data.musicCost is int && data.musicCost >= 0 &&
+             data.gameCost is int && data.gameCost >= 0 &&
+             data.robloxCost is int && data.robloxCost >= 0 &&
+             data.chatCost is int && data.chatCost >= 0 &&
+             (!('imageStudioEnabled' in data) || data.imageStudioEnabled is bool) &&
+             (!('videoStudioEnabled' in data) || data.videoStudioEnabled is bool) &&
+             (!('musicStudioEnabled' in data) || data.musicStudioEnabled is bool) &&
+             (!('gameStudioEnabled' in data) || data.gameStudioEnabled is bool) &&
+             (!('robloxStudioEnabled' in data) || data.robloxStudioEnabled is bool) &&
+             (!('designStudioEnabled' in data) || data.designStudioEnabled is bool) &&
+             data.latestVersion is string && data.latestVersion.size() <= 50 &&
+             (!('updateNotes' in data) || (data.updateNotes is string && data.updateNotes.size() <= 5000)) &&
+             (!('autoSystemEnabled' in data) || data.autoSystemEnabled is bool) &&
+             (!('autoRepairEnabled' in data) || data.autoRepairEnabled is bool) &&
+             (!('autoUpdateEnabled' in data) || data.autoUpdateEnabled is bool) &&
+             (!('minSupportedVersion' in data) || (data.minSupportedVersion is string && data.minSupportedVersion.size() <= 50)) &&
+             (!('updateSignatureHash' in data) || (data.updateSignatureHash is string && data.updateSignatureHash.size() <= 128)) &&
+             (!('updateFeatures' in data) || (data.updateFeatures is string && data.updateFeatures.size() <= 3000)) &&
+             (!('updateFixes' in data) || (data.updateFixes is string && data.updateFixes.size() <= 3000)) &&
+             (!('updatePerfImprovements' in data) || (data.updatePerfImprovements is string && data.updatePerfImprovements.size() <= 3000)) &&
+             (!('websiteHeroTitle' in data) || (data.websiteHeroTitle is string && data.websiteHeroTitle.size() <= 300)) &&
+             (!('websiteHeroSubtitle' in data) || (data.websiteHeroSubtitle is string && data.websiteHeroSubtitle.size() <= 1000)) &&
+             (!('websiteAnnouncement' in data) || (data.websiteAnnouncement is string && data.websiteAnnouncement.size() <= 1000)) &&
+             (!('websiteApkAvailable' in data) || data.websiteApkAvailable is bool) &&
+             (!('websiteApkDownloadUrl' in data) || (data.websiteApkDownloadUrl is string && data.websiteApkDownloadUrl.size() <= 2048)) &&
+             (!('websiteApkSize' in data) || (data.websiteApkSize is string && data.websiteApkSize.size() <= 64)) &&
+             (!('websiteApkReleaseDate' in data) || (data.websiteApkReleaseDate is string && data.websiteApkReleaseDate.size() <= 64)) &&
+             (!('websiteMaintenanceMode' in data) || data.websiteMaintenanceMode is bool);
+    }
+
+    function isValidAutoSystemLog(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.logType is string && (data.logType in ['ERROR_DETECTED', 'REPAIR_APPLIED', 'REPAIR_ROLLED_BACK', 'APPROVAL_REQUESTED', 'APPROVAL_GRANTED', 'APPROVAL_REJECTED', 'UPDATE_APPLIED', 'UPDATE_BLOCKED', 'EVOLUTION_DECISION', 'SAFETY_BLOCK']) &&
+             data.subsystem is string && data.subsystem.size() > 0 && data.subsystem.size() <= 64 &&
+             data.severity is string && (data.severity in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']) &&
+             data.status is string && (data.status in ['OPEN', 'FIXED_VERIFIED', 'FAILED_ROLLED_BACK', 'NEEDS_OWNER_APPROVAL', 'APPROVED', 'REJECTED', 'BLOCKED_BY_SAFETY', 'INFO']) &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.summary is string && data.summary.size() <= 10000 &&
+             (!('affectedModule' in data) || (data.affectedModule is string && data.affectedModule.size() <= 200)) &&
+             (!('snapshotId' in data) || (data.snapshotId is string && data.snapshotId.size() <= 128)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidSystemHealthReport(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.overallStatus is string && (data.overallStatus in ['HEALTHY', 'DEGRADED', 'CRITICAL', 'RECOVERING']) &&
+             data.healthScore is int && data.healthScore >= 0 && data.healthScore <= 100 &&
+             data.detectedCount is int && data.detectedCount >= 0 &&
+             data.fixedCount is int && data.fixedCount >= 0 &&
+             data.needsOwnerCount is int && data.needsOwnerCount >= 0 &&
+             data.avgLatencyMs is int && data.avgLatencyMs >= 0 &&
+             data.memoryUsagePercent is int && data.memoryUsagePercent >= 0 && data.memoryUsagePercent <= 100 &&
+             (!('summary' in data) || (data.summary is string && data.summary.size() <= 5000));
+    }
+
+    function isValidPublicContent(data) {
+      return data.latestVersion is string && data.latestVersion.size() <= 50 &&
+             data.apkAvailable is bool &&
+             (!('heroTitleAr' in data) || (data.heroTitleAr is string && data.heroTitleAr.size() <= 300)) &&
+             (!('heroTitleEn' in data) || (data.heroTitleEn is string && data.heroTitleEn.size() <= 300)) &&
+             (!('heroSubtitleAr' in data) || (data.heroSubtitleAr is string && data.heroSubtitleAr.size() <= 1000)) &&
+             (!('heroSubtitleEn' in data) || (data.heroSubtitleEn is string && data.heroSubtitleEn.size() <= 1000)) &&
+             (!('announcementAr' in data) || (data.announcementAr is string && data.announcementAr.size() <= 1000)) &&
+             (!('announcementEn' in data) || (data.announcementEn is string && data.announcementEn.size() <= 1000)) &&
+             (!('apkDownloadUrl' in data) || (data.apkDownloadUrl is string && data.apkDownloadUrl.size() <= 2048)) &&
+             (!('apkSize' in data) || (data.apkSize is string && data.apkSize.size() <= 64)) &&
+             (!('apkReleaseDate' in data) || (data.apkReleaseDate is string && data.apkReleaseDate.size() <= 64)) &&
+             (!('updateFeatures' in data) || (data.updateFeatures is string && data.updateFeatures.size() <= 3000)) &&
+             (!('updateFixes' in data) || (data.updateFixes is string && data.updateFixes.size() <= 3000)) &&
+             (!('updatePerfImprovements' in data) || (data.updatePerfImprovements is string && data.updatePerfImprovements.size() <= 3000)) &&
+             (!('faqsJson' in data) || (data.faqsJson is string && data.faqsJson.size() <= 15000));
+    }
+
+    function isValidSupportTicket(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 256)) &&
+             data.subject is string && data.subject.size() > 0 && data.subject.size() <= 200 &&
+             data.category is string && (data.category in ['login', 'download', 'billing', 'chat', 'studio', 'bug', 'other']) &&
+             data.message is string && data.message.size() > 0 && data.message.size() <= 5000 &&
+             data.status is string && (data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']) &&
+             (!('ownerReply' in data) || (data.ownerReply is string && data.ownerReply.size() <= 5000)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    // Match /users/{userId}
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == userId &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       (isAdmin() || !('role' in incoming()) || incoming().role == 'user') &&
+                       isValidUserProfile(incoming());
+
+      allow update: if (isOwner(userId) || isAdmin()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isAdmin() || incoming().get('role', 'user') == existing().get('role', 'user')) &&
+                       isValidUserProfile(incoming());
+
+      allow delete: if isOwner(userId) || isAdmin();
+
+      // Conversations subcollection
+      match /conversations/{conversationId} {
+        allow get, list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         incoming().userId == userId &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         isValidConversation(incoming());
+
+        allow update: if isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidConversation(incoming());
+
+        allow delete: if isOwner(userId);
+
+        // Chat messages subcollection
+        match /messages/{messageId} {
+          allow get, list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(messageId) &&
+                           incoming().userId == userId &&
+                           incoming().timestamp is timestamp &&
+                           incoming().timestamp <= request.time &&
+                           isValidChatMessage(incoming());
+
+          allow update: if isOwner(userId) &&
+                           incoming().userId == existing().userId &&
+                           isValidChatMessage(incoming());
+
+          allow delete: if isOwner(userId);
+        }
+      }
+
+      // Projects subcollection
+      match /projects/{projectId} {
+        allow get, list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         incoming().userId == userId &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         isValidWorkspaceProject(incoming());
+
+        allow update: if isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidWorkspaceProject(incoming());
+
+        allow delete: if isOwner(userId);
+      }
+
+      // Credit transactions subcollection (Append-only audit trail)
+      match /transactions/{transactionId} {
+        allow get, list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(transactionId) &&
+                         incoming().userId == userId &&
+                         incoming().timestamp is timestamp &&
+                         incoming().timestamp <= request.time &&
+                         isValidCreditTransaction(incoming());
+
+        allow update, delete: if false;
+      }
+
+      // MALIK AUTO SYSTEM audit logs subcollection
+      match /auto_logs/{logId} {
+        allow get, list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().userId == userId &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         isValidAutoSystemLog(incoming());
+
+        allow update: if isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidAutoSystemLog(incoming());
+
+        allow delete: if false;
+      }
+
+      // Periodic system health reports subcollection (Immutable snapshots)
+      match /health_reports/{reportId} {
+        allow get, list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(reportId) &&
+                         incoming().userId == userId &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         isValidSystemHealthReport(incoming());
+
+        allow update, delete: if false;
+      }
+
+      // Support tickets subcollection (User creates/reads own, Admin reads/replies)
+      match /support_tickets/{ticketId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+
+        allow create: if isOwner(userId) &&
+                         isValidId(ticketId) &&
+                         incoming().userId == userId &&
+                         incoming().status == 'OPEN' &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         isValidSupportTicket(incoming());
+
+        allow update: if isAdmin() &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidSupportTicket(incoming());
+
+        allow delete: if false;
+      }
+    }
+
+    // Match /config/platform
+    match /config/platform {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow write: if isAdmin() &&
+                      incoming().updatedAt is timestamp &&
+                      incoming().updatedAt <= request.time &&
+                      isValidPlatformConfig(incoming());
+    }
+
+    // Match /public_content/{docId} (Public website metadata & release notes; admin write only)
+    match /public_content/{docId} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow write: if isAdmin() &&
+                      incoming().updatedAt is timestamp &&
+                      incoming().updatedAt <= request.time &&
+                      isValidPublicContent(incoming());
+    }
+
+    // Match /admins/{userId}
+    match /admins/{userId} {
+      allow get: if isSignedIn();
+      allow list, write: if isAdmin();
+    }
+
+    // Collection group access for Owner Support Ticket management
+    match /{path=**}/support_tickets/{ticketId} {
+      allow get, list: if isAdmin();
+    }
+  }
+}

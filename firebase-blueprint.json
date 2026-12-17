@@ -1,0 +1,250 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Represents a user account in MALIK AI with credits and subscription tier",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The unique user ID matching request.auth.uid" },
+        "email": { "type": "string", "description": "The user email" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "credits": { "type": "integer", "description": "Current credits balance" },
+        "plan": { "type": "string", "description": "Subscription plan (FREE, PLUS, PRO, ULTRA)" },
+        "role": { "type": "string", "description": "Role (user, owner)" },
+        "preferredLanguage": { "type": "string", "description": "Language code (ar, en)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp via serverTimestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp via serverTimestamp" }
+      },
+      "required": ["userId", "email", "credits", "plan", "createdAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Chat conversation thread",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner user ID" },
+        "title": { "type": "string", "description": "Conversation title" },
+        "folder": { "type": "string", "description": "Optional folder tag" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last message timestamp" }
+      },
+      "required": ["userId", "title", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message in a chat conversation",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Sender user ID" },
+        "role": { "type": "string", "description": "user or model" },
+        "content": { "type": "string", "description": "Message text in Markdown" },
+        "attachmentType": { "type": "string", "description": "none, image, document, code" },
+        "attachmentUrl": { "type": "string", "description": "Optional attachment URL or name" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Message timestamp" }
+      },
+      "required": ["userId", "role", "content", "timestamp"]
+    },
+    "WorkspaceProject": {
+      "title": "WorkspaceProject",
+      "description": "User creative or development project in MALIK AI",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner user ID" },
+        "name": { "type": "string", "description": "Project title" },
+        "description": { "type": "string", "description": "Project brief and requirements" },
+        "category": { "type": "string", "description": "Category (GENERAL, GAME, ROBLOX, DESIGN, MUSIC, VIDEO)" },
+        "filesCount": { "type": "integer", "description": "Number of files generated in project" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Update timestamp" }
+      },
+      "required": ["userId", "name", "category", "createdAt", "updatedAt"]
+    },
+    "CreditTransaction": {
+      "title": "CreditTransaction",
+      "description": "Credit usage or replenishment record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "User ID" },
+        "amount": { "type": "integer", "description": "Amount credited or debited" },
+        "operation": { "type": "string", "description": "Operation name (chat, image, video, music, game, roblox, owner_grant)" },
+        "status": { "type": "string", "description": "SUCCESS or REFUNDED" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Transaction timestamp" }
+      },
+      "required": ["userId", "amount", "operation", "status", "timestamp"]
+    },
+    "PlatformConfig": {
+      "title": "PlatformConfig",
+      "description": "Global configuration and feature flags for MALIK AI",
+      "type": "object",
+      "properties": {
+        "imageCost": { "type": "integer", "description": "Credits per image" },
+        "videoCost": { "type": "integer", "description": "Credits per video" },
+        "musicCost": { "type": "integer", "description": "Credits per music track" },
+        "gameCost": { "type": "integer", "description": "Credits per game project" },
+        "robloxCost": { "type": "integer", "description": "Credits per Roblox project" },
+        "chatCost": { "type": "integer", "description": "Credits per chat turn" },
+        "imageStudioEnabled": { "type": "boolean", "description": "Toggle Image Studio" },
+        "videoStudioEnabled": { "type": "boolean", "description": "Toggle Video Studio" },
+        "musicStudioEnabled": { "type": "boolean", "description": "Toggle Music Studio" },
+        "gameStudioEnabled": { "type": "boolean", "description": "Toggle Game Studio" },
+        "robloxStudioEnabled": { "type": "boolean", "description": "Toggle Roblox Studio" },
+        "designStudioEnabled": { "type": "boolean", "description": "Toggle Design Studio" },
+        "latestVersion": { "type": "string", "description": "Latest release version name" },
+        "updateNotes": { "type": "string", "description": "Changelog for latest update" },
+        "autoSystemEnabled": { "type": "boolean", "description": "Toggle MALIK AUTO SYSTEM monitoring" },
+        "autoRepairEnabled": { "type": "boolean", "description": "Kill switch for autonomous runtime self-repair" },
+        "autoUpdateEnabled": { "type": "boolean", "description": "Toggle automatic update checks" },
+        "minSupportedVersion": { "type": "string", "description": "Minimum compatible app version" },
+        "updateSignatureHash": { "type": "string", "description": "Trusted release verification signature" },
+        "updateFeatures": { "type": "string", "description": "New features in latest update" },
+        "updateFixes": { "type": "string", "description": "Fixes in latest update" },
+        "updatePerfImprovements": { "type": "string", "description": "Performance improvements in latest update" },
+        "websiteHeroTitle": { "type": "string", "description": "Official website hero headline" },
+        "websiteHeroSubtitle": { "type": "string", "description": "Official website hero subtitle" },
+        "websiteAnnouncement": { "type": "string", "description": "Official website announcement banner" },
+        "websiteApkAvailable": { "type": "boolean", "description": "Whether real signed APK download is published" },
+        "websiteApkDownloadUrl": { "type": "string", "description": "Official signed APK download URL" },
+        "websiteApkSize": { "type": "string", "description": "APK file size label" },
+        "websiteApkReleaseDate": { "type": "string", "description": "APK release date" },
+        "websiteMaintenanceMode": { "type": "boolean", "description": "Website maintenance toggle" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Update timestamp" }
+      },
+      "required": ["imageCost", "videoCost", "musicCost", "gameCost", "robloxCost", "chatCost", "latestVersion", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized platform owner / administrator record",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Admin email" },
+        "role": { "type": "string", "description": "admin or owner" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "AutoSystemLog": {
+      "title": "AutoSystemLog",
+      "description": "Audit log for MALIK AUTO SYSTEM diagnostics, self-repair, updates, safety blocks, and evolution",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner user ID" },
+        "logType": { "type": "string", "description": "Category of event" },
+        "subsystem": { "type": "string", "description": "Affected subsystem identifier" },
+        "severity": { "type": "string", "description": "LOW, MEDIUM, HIGH, CRITICAL" },
+        "status": { "type": "string", "description": "Lifecycle status of repair or action" },
+        "title": { "type": "string", "description": "Short event summary" },
+        "summary": { "type": "string", "description": "Detailed sanitized analysis or audit text" },
+        "affectedModule": { "type": "string", "description": "Related file or module" },
+        "snapshotId": { "type": "string", "description": "Associated pre-change snapshot ID" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" }
+      },
+      "required": ["userId", "logType", "subsystem", "severity", "status", "title", "summary", "createdAt"]
+    },
+    "SystemHealthReport": {
+      "title": "SystemHealthReport",
+      "description": "Periodic system health snapshot generated by MALIK AUTO SYSTEM",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner user ID" },
+        "overallStatus": { "type": "string", "description": "HEALTHY, DEGRADED, CRITICAL, RECOVERING" },
+        "healthScore": { "type": "integer", "description": "Score 0-100" },
+        "detectedCount": { "type": "integer", "description": "Detected errors count" },
+        "fixedCount": { "type": "integer", "description": "Auto-fixed errors count" },
+        "needsOwnerCount": { "type": "integer", "description": "Errors awaiting owner approval" },
+        "avgLatencyMs": { "type": "integer", "description": "Average request latency in ms" },
+        "memoryUsagePercent": { "type": "integer", "description": "Heap memory usage percent" },
+        "summary": { "type": "string", "description": "Health summary text" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Report timestamp" }
+      },
+      "required": ["userId", "overallStatus", "healthScore", "detectedCount", "fixedCount", "needsOwnerCount", "avgLatencyMs", "memoryUsagePercent", "createdAt"]
+    },
+    "PublicSiteContent": {
+      "title": "PublicSiteContent",
+      "description": "Public website copy, release metadata, APK availability, FAQs, and announcements",
+      "type": "object",
+      "properties": {
+        "heroTitleAr": { "type": "string", "description": "Arabic hero title" },
+        "heroTitleEn": { "type": "string", "description": "English hero title" },
+        "heroSubtitleAr": { "type": "string", "description": "Arabic hero subtitle" },
+        "heroSubtitleEn": { "type": "string", "description": "English hero subtitle" },
+        "announcementAr": { "type": "string", "description": "Arabic announcement banner" },
+        "announcementEn": { "type": "string", "description": "English announcement banner" },
+        "latestVersion": { "type": "string", "description": "Latest published version" },
+        "apkAvailable": { "type": "boolean", "description": "True only when official signed APK is available" },
+        "apkDownloadUrl": { "type": "string", "description": "Official signed APK URL" },
+        "apkSize": { "type": "string", "description": "APK size string" },
+        "apkReleaseDate": { "type": "string", "description": "APK release date" },
+        "updateFeatures": { "type": "string", "description": "Release features" },
+        "updateFixes": { "type": "string", "description": "Release bug fixes" },
+        "updatePerfImprovements": { "type": "string", "description": "Release performance improvements" },
+        "faqsJson": { "type": "string", "description": "JSON serialized FAQ entries" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last updated timestamp" }
+      },
+      "required": ["latestVersion", "apkAvailable", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "User support ticket synced between website and Owner Control Center",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Ticket creator user ID" },
+        "email": { "type": "string", "description": "User contact email" },
+        "subject": { "type": "string", "description": "Ticket subject" },
+        "category": { "type": "string", "description": "login, download, billing, chat, studio, bug, other" },
+        "message": { "type": "string", "description": "Support message" },
+        "status": { "type": "string", "description": "OPEN, IN_PROGRESS, RESOLVED, CLOSED" },
+        "ownerReply": { "type": "string", "description": "Owner response" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Update timestamp" }
+      },
+      "required": ["userId", "subject", "category", "message", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "#/entities/UserProfile",
+      "description": "User profiles with credits and subscriptions"
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": "#/entities/Conversation",
+      "description": "User chat conversations"
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": "#/entities/ChatMessage",
+      "description": "Chat messages within a conversation"
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": "#/entities/WorkspaceProject",
+      "description": "User creative studio and workspace projects"
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": "#/entities/CreditTransaction",
+      "description": "Audit trail of credit transactions"
+    },
+    "/users/{userId}/auto_logs/{logId}": {
+      "schema": "#/entities/AutoSystemLog",
+      "description": "MALIK AUTO SYSTEM repair, update, safety, and evolution audit logs"
+    },
+    "/users/{userId}/health_reports/{reportId}": {
+      "schema": "#/entities/SystemHealthReport",
+      "description": "Periodic system health reports"
+    },
+    "/users/{userId}/support_tickets/{ticketId}": {
+      "schema": "#/entities/SupportTicket",
+      "description": "User support requests"
+    },
+    "/config/platform": {
+      "schema": "#/entities/PlatformConfig",
+      "description": "Global platform settings, costs, and feature switches"
+    },
+    "/public_content/{docId}": {
+      "schema": "#/entities/PublicSiteContent",
+      "description": "Public website copy, download metadata, FAQs, and announcements"
+    },
+    "/admins/{userId}": {
+      "schema": "#/entities/AdminRecord",
+      "description": "List of authorized administrator accounts"
+    }
+  }
+}
