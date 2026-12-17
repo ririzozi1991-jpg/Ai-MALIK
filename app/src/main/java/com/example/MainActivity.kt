@@ -45,6 +45,7 @@ import com.example.ui.theme.*
 import com.example.ui.workspace.WorkspaceAndDesignScreen
 import com.example.util.configureAppCheck
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.delay
@@ -102,23 +103,30 @@ enum class MalikScreen(val title: String, val icon: ImageVector) {
 @Composable
 fun AppNavigation() {
     val context = LocalContext.current
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
-    var isGuestMode by remember { mutableStateOf(false) }
+    val hasFirebase = remember { FirebaseApp.getApps(context).isNotEmpty() }
+    var currentUser by remember {
+        mutableStateOf(if (hasFirebase) Firebase.auth.currentUser else null)
+    }
+    var isGuestMode by remember { mutableStateOf(!hasFirebase) }
 
-    DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
-        }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose {
-            Firebase.auth.removeAuthStateListener(listener)
+    DisposableEffect(hasFirebase) {
+        if (!hasFirebase) {
+            onDispose { }
+        } else {
+            val listener = FirebaseAuth.AuthStateListener { auth ->
+                currentUser = auth.currentUser
+            }
+            Firebase.auth.addAuthStateListener(listener)
+            onDispose {
+                Firebase.auth.removeAuthStateListener(listener)
+            }
         }
     }
 
     if (currentUser == null && !isGuestMode) {
         AuthScreen(
             onAuthSuccess = {
-                currentUser = Firebase.auth.currentUser
+                currentUser = if (hasFirebase) Firebase.auth.currentUser else null
             },
             onContinueAsGuest = {
                 isGuestMode = true

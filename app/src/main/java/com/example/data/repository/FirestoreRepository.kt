@@ -20,20 +20,32 @@ import kotlinx.coroutines.tasks.await
 
 private const val TAG = "FirestoreRepo"
 
-class FirestoreRepository(private val db: FirebaseFirestore) {
+class FirestoreRepository(private val dbOrNull: FirebaseFirestore?) {
+
+    private val db: FirebaseFirestore
+        get() = dbOrNull ?: throw IllegalStateException("Firebase is not initialized")
 
     constructor(context: Context) : this(
-        FirebaseFirestore.getInstance(
-            context.applicationContext.getString(R.string.firestore_database_id)
-        )
+        if (com.google.firebase.FirebaseApp.getApps(context.applicationContext).isNotEmpty()) {
+            FirebaseFirestore.getInstance(
+                context.applicationContext.getString(R.string.firestore_database_id)
+            )
+        } else {
+            null
+        }
     )
 
-    private val auth = Firebase.auth
+    private val authOrNull: com.google.firebase.auth.FirebaseAuth?
+        get() = if (dbOrNull != null) runCatching { Firebase.auth }.getOrNull() else null
+
+    private val auth: com.google.firebase.auth.FirebaseAuth
+        get() = authOrNull ?: throw IllegalStateException("Firebase Auth is not initialized")
+
     val OWNER_EMAIL = "ririzozi1991@gmail.com"
 
     fun isCurrentUserOwner(): Boolean {
-        if (auth.currentUser == null) return true // In guest mode, grant full owner access
-        return auth.currentUser?.email?.equals(OWNER_EMAIL, ignoreCase = true) == true
+        val current = authOrNull?.currentUser ?: return true // In guest/offline mode, grant owner access
+        return current.email?.equals(OWNER_EMAIL, ignoreCase = true) == true
     }
 
     private val guestProfile = kotlinx.coroutines.flow.MutableStateFlow(
@@ -59,7 +71,7 @@ class FirestoreRepository(private val db: FirebaseFirestore) {
 
     // 1. Observe User Profile
     fun observeProfile(userId: String): Flow<UserProfile?> = callbackFlow {
-        if (userId == "guest_user" || auth.currentUser == null) {
+        if (userId == "guest_user" || authOrNull?.currentUser == null) {
             val job = launch {
                 guestProfile.collect { trySend(it) }
             }
@@ -491,7 +503,7 @@ class FirestoreRepository(private val db: FirebaseFirestore) {
 
     // 13. Observe Credit Transactions
     fun observeTransactions(userId: String): Flow<List<CreditTransaction>> = callbackFlow {
-        if (userId == "guest_user" || auth.currentUser == null) {
+        if (userId == "guest_user" || authOrNull?.currentUser == null) {
             val job = launch {
                 guestTransactions.collect { trySend(it) }
             }
@@ -521,7 +533,7 @@ class FirestoreRepository(private val db: FirebaseFirestore) {
 
     // 14. Observe Platform Configuration
     fun observeConfig(): Flow<PlatformConfig> = callbackFlow {
-        if (auth.currentUser == null) {
+        if (authOrNull?.currentUser == null) {
             val job = launch {
                 guestConfig.collect { trySend(it) }
             }
@@ -543,7 +555,7 @@ class FirestoreRepository(private val db: FirebaseFirestore) {
 
     // 15. Update Platform Configuration (Admin only)
     suspend fun updatePlatformConfig(config: PlatformConfig): Result<Unit> {
-        if (auth.currentUser == null) {
+        if (authOrNull?.currentUser == null) {
             guestConfig.value = config
             return Result.success(Unit)
         }
@@ -599,7 +611,7 @@ class FirestoreRepository(private val db: FirebaseFirestore) {
 
     // 16. Observe MALIK AUTO SYSTEM Audit Logs
     fun observeAutoSystemLogs(userId: String): Flow<List<AutoSystemLogRecord>> = callbackFlow {
-        if (userId == "guest_user" || auth.currentUser == null) {
+        if (userId == "guest_user" || authOrNull?.currentUser == null) {
             val job = launch {
                 guestAutoLogs.collect { trySend(it) }
             }
@@ -630,7 +642,7 @@ class FirestoreRepository(private val db: FirebaseFirestore) {
 
     // 17. Save MALIK AUTO SYSTEM Audit Log
     suspend fun saveAutoSystemLog(userId: String, record: AutoSystemLogRecord): Result<String> {
-        if (userId == "guest_user" || auth.currentUser == null) {
+        if (userId == "guest_user" || authOrNull?.currentUser == null) {
             val logId = record.id.ifBlank { "guest_log_${System.currentTimeMillis()}" }
             val updated = record.copy(id = logId, userId = userId)
             guestAutoLogs.value = (listOf(updated) + guestAutoLogs.value.filter { it.id != logId }).take(50)
@@ -664,7 +676,7 @@ class FirestoreRepository(private val db: FirebaseFirestore) {
 
     // 18. Observe Periodic System Health Reports
     fun observeHealthReports(userId: String): Flow<List<HealthReportRecord>> = callbackFlow {
-        if (userId == "guest_user" || auth.currentUser == null) {
+        if (userId == "guest_user" || authOrNull?.currentUser == null) {
             val job = launch {
                 guestHealthReports.collect { trySend(it) }
             }
@@ -695,7 +707,7 @@ class FirestoreRepository(private val db: FirebaseFirestore) {
 
     // 19. Save Immutable System Health Report
     suspend fun saveHealthReport(userId: String, report: HealthReportRecord): Result<String> {
-        if (userId == "guest_user" || auth.currentUser == null) {
+        if (userId == "guest_user" || authOrNull?.currentUser == null) {
             val repId = report.id.ifBlank { "guest_rep_${System.currentTimeMillis()}" }
             guestHealthReports.value = (listOf(report.copy(id = repId, userId = userId)) + guestHealthReports.value).take(20)
             return Result.success(repId)
@@ -726,7 +738,7 @@ class FirestoreRepository(private val db: FirebaseFirestore) {
 
     // 20. Observe Public Website Metadata (Shared between Android Owner Panel & Official Website)
     fun observePublicSiteMeta(): Flow<PublicSiteContentRecord> = callbackFlow {
-        if (auth.currentUser == null) {
+        if (authOrNull?.currentUser == null) {
             val job = launch { guestSiteMeta.collect { trySend(it) } }
             awaitClose { job.cancel() }
             return@callbackFlow
@@ -748,7 +760,7 @@ class FirestoreRepository(private val db: FirebaseFirestore) {
         if (meta.apkAvailable && !meta.apkDownloadUrl.startsWith("https://")) {
             return Result.failure(IllegalArgumentException("Official APK URL must start with https://"))
         }
-        if (auth.currentUser == null) {
+        if (authOrNull?.currentUser == null) {
             guestSiteMeta.value = meta
             return Result.success(Unit)
         }
@@ -782,7 +794,7 @@ class FirestoreRepository(private val db: FirebaseFirestore) {
 
     // 22. Observe Support Tickets (All tickets for Owner, or user's own tickets)
     fun observeSupportTickets(userId: String, forOwner: Boolean): Flow<List<SupportTicketRecord>> = callbackFlow {
-        if (userId == "guest_user" || auth.currentUser == null) {
+        if (userId == "guest_user" || authOrNull?.currentUser == null) {
             val job = launch { guestSupportTickets.collect { trySend(it) } }
             awaitClose { job.cancel() }
             return@callbackFlow
@@ -816,7 +828,7 @@ class FirestoreRepository(private val db: FirebaseFirestore) {
         newStatus: String,
         replyText: String
     ): Result<Unit> {
-        if (auth.currentUser == null) {
+        if (authOrNull?.currentUser == null) {
             guestSupportTickets.value = guestSupportTickets.value.map {
                 if (it.id == ticketId) it.copy(status = newStatus, ownerReply = replyText) else it
             }
